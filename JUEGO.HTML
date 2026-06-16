@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hello Kitty - Atrapa Corazones</title>
+<style>
+body{
+    margin:0;
+    background:#ffd6e7;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    font-family:Arial,sans-serif;
+}
+canvas{
+    border:4px solid #ff69b4;
+    background:#fff0f5;
+}
+</style>
+</head>
+<body>
+
+<canvas id="game" width="600" height="700"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let puntos = 0;
+let gameOver = false;
+
+const kitty = {
+    x: 270,
+    y: 600,
+    w: 60,
+    h: 60,
+    speed: 8
+};
+
+const keys = {};
+const corazones = [];
+const bombas = [];
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function crearCorazon(){
+    corazones.push({
+        x: Math.random()*560,
+        y: -20,
+        size: 25,
+        speed: 3
+    });
+}
+
+function crearBomba(){
+    bombas.push({
+        x: Math.random()*560,
+        y: -20,
+        size: 25,
+        speed: 4
+    });
+}
+
+setInterval(()=>{
+    if(!gameOver){
+        crearCorazon();
+        if(Math.random()<0.5) crearBomba();
+    }
+},1000);
+
+function dibujarKitty(x,y){
+    ctx.fillStyle="white";
+    ctx.beginPath();
+    ctx.arc(x+30,y+30,25,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="black";
+    ctx.beginPath();
+    ctx.arc(x+22,y+28,2,0,Math.PI*2);
+    ctx.arc(x+38,y+28,2,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="yellow";
+    ctx.beginPath();
+    ctx.ellipse(x+30,y+36,4,3,0,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="#ff1493";
+    ctx.fillRect(x+38,y+10,10,10);
+    ctx.fillRect(x+48,y+20,10,10);
+    ctx.fillRect(x+38,y+20,10,10);
+}
+
+function colision(a,b){
+    return (
+        a.x < b.x+b.size &&
+        a.x+a.w > b.x &&
+        a.y < b.y+b.size &&
+        a.y+a.h > b.y
+    );
+}
+
+function update(){
+
+    if(gameOver) return;
+
+    if(keys["ArrowLeft"] && kitty.x>0)
+        kitty.x -= kitty.speed;
+
+    if(keys["ArrowRight"] && kitty.x<canvas.width-kitty.w)
+        kitty.x += kitty.speed;
+
+    corazones.forEach((c,i)=>{
+        c.y += c.speed;
+
+        if(colision(kitty,c)){
+            puntos++;
+            corazones.splice(i,1);
+        }
+    });
+
+    bombas.forEach((b,i)=>{
+        b.y += b.speed;
+
+        if(colision(kitty,b)){
+            gameOver = true;
+        }
+    });
+}
+
+function drawHeart(x,y,size){
+    ctx.fillStyle="red";
+
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.bezierCurveTo(x-15,y-15,x-30,y+10,x,y+30);
+    ctx.bezierCurveTo(x+30,y+10,x+15,y-15,x,y);
+    ctx.fill();
+}
+
+function draw(){
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    dibujarKitty(kitty.x,kitty.y);
+
+    corazones.forEach(c=>{
+        drawHeart(c.x,c.y,c.size);
+    });
+
+    bombas.forEach(b=>{
+        ctx.font="28px Arial";
+        ctx.fillText("💣",b.x,b.y);
+    });
+
+    ctx.fillStyle="#d10072";
+    ctx.font="28px Arial";
+    ctx.fillText("Corazones: "+puntos,20,40);
+
+    if(gameOver){
+        ctx.fillStyle="black";
+        ctx.font="48px Arial";
+        ctx.fillText("FIN DEL JUEGO",120,300);
+
+        ctx.font="32px Arial";
+        ctx.fillText("Puntuación: "+puntos,190,360);
+    }
+}
+
+function loop(){
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
